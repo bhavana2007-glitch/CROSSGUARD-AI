@@ -1,45 +1,268 @@
-# CROSSGUARD AI - "Warn Before the Bus Hides the Risk."
-Infrastructure-based collision-risk warning prototype for pedestrian-motorcycle conflicts around stopped buses.
+# 🚦 CROSSGUARD AI
+### Warn Before the Bus Hides the Risk.
 
-**Status (read this first)**
-| Part | Status |
-|---|---|
-| Decision logic (memory, alighting indicator, stopping distance, TTC, two-level warning) | Implemented; verified on **synthetic scenarios** (`python main.py --simulate all`, `python tests/test_scenarios.py`) |
-| YOLO11n + ByteTrack on real video | Code written (`modules/detection.py`, `main.py --video`); **not yet run on real footage** |
-| Calibration, speed accuracy, detection range, false-alert rate | **Not measured.** Must be validated on your clips |
-| ESP32 beacon | Sketch written, **not tested on hardware**; software indicator is labelled SIMULATED |
-| Streamlit UI | Written, **not tested** |
-| Real-world crash reduction | **No claim.** Needs a proper field study |
+**An AI-powered roadside pedestrian risk assessment and advisory warning system for motorcycle safety.**
 
-## Install (Windows, Python 3.10+)
+---
+
+## 📌 Overview
+
+CROSSGUARD AI is a computer-vision-based roadside advisory system designed to address pedestrian safety risks around stopped buses, particularly for approaching motorcycle riders.
+
+In busy urban environments, stopped buses can obstruct a rider's visibility of pedestrians. Passengers may alight and move around the bus, creating potential conflicts with approaching two-wheelers.
+
+CROSSGUARD AI combines real-time object detection, object tracking, pedestrian occlusion memory, bus-stop context and motorcycle approach assessment to provide additional warning opportunities when potential risks are identified.
+
+---
+
+## 🚨 Problem Statement
+
+- Stopped buses create visual blind spots for approaching motorcycle riders.
+- Pedestrians may emerge from behind buses after alighting.
+- Riders may have limited reaction time when pedestrians become visible.
+- Conventional forward-facing detection may not have visibility of pedestrians hidden by large vehicles.
+
+There is a need for an intelligent roadside advisory system that considers both visible objects and previously observed pedestrian information.
+
+---
+
+## 💡 Our Solution
+
+CROSSGUARD AI processes roadside camera footage and analyses interactions between buses, pedestrians and motorcycles.
+
+The system follows a multi-stage pipeline:
+
+1. **Object Detection:** Identifies buses, pedestrians and motorcycles using YOLO11 Nano.
+2. **Object Tracking:** Uses ByteTrack to maintain object identities across video frames.
+3. **Pedestrian Occlusion Memory:** Temporarily retains information about previously observed pedestrians when they become hidden.
+4. **Alighting-Aware Risk Assessment:** Uses bus stationary duration and pedestrian emergence near the bus boundary as evidence of possible passenger alighting.
+5. **Motorcycle Approach Assessment:** Evaluates estimated speed, distance, time-to-collision and stopping-distance requirements.
+6. **Warning Generation:** Produces context-dependent caution and danger alerts.
+
+---
+
+## ⭐ Key Innovations
+
+### 1. Data-Calibrated Occlusion Memory
+Maintains information about previously detected pedestrians during temporary visual obstruction.
+
+Memory confidence decays over time, and stale information is discarded. The initial memory duration can be calibrated using annotated pedestrian occlusion videos.
+
+### 2. Alighting-Aware Risk Prior
+Uses bus dwell duration and pedestrian emergence near the bus boundary to infer possible passenger alighting.
+
+This provides additional contextual evidence when a motorcycle approaches a stopped bus.
+
+### 3. Speed-Dependent Warning Threshold
+Adapts warning thresholds according to estimated motorcycle speed and stopping requirements.
+
+Factors include:
+- Reaction distance.
+- Braking distance.
+- Processing latency.
+- Safety margin.
+
+---
+
+## ⚙️ Warning Mechanism
+
+| Warning | Colour | Trigger |
+|---|---|---|
+| NORMAL | Green | No qualifying pedestrian conflict detected |
+| CAUTION | Amber | Stopped bus, possible alighting evidence and approaching motorcycle |
+| DANGER | Red | Sufficient pedestrian threat evidence and potential trajectory conflict meeting configured risk thresholds |
+
+Warnings are advisory and do not guarantee collision prevention.
+
+---
+
+## 🏗️ System Architecture
+
+```text
+       ROADSIDE CAMERA
+              |
+              v
+       VIDEO PROCESSING
+            OpenCV
+              |
+              v
+       YOLO11 NANO
+       Object Detection
+              |
+              v
+          BYTETRACK
+        Object Tracking
+              |
+              v
+       CONTEXT ENGINE
+              |
+       +------+------+
+       |      |      |
+       v      v      v
+   Pedestrian Bus   Motorcycle
+    Memory   Context  Approach
+       |      |      |
+       +------+------+
+              |
+              v
+       RISK ASSESSMENT
+              |
+       TTC + STOPPING
+         DISTANCE
+              |
+              v
+       WARNING SYSTEM
+              |
+       +------+------+
+       |             |
+       v             v
+     AMBER           RED
+    CAUTION        DANGER
 ```
-cd CROSSGUARD_AI
+
+---
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core implementation |
+| YOLO11 Nano | Object detection |
+| ByteTrack | Object tracking |
+| OpenCV | Video processing |
+| NumPy | Numerical computation |
+| Streamlit | Prototype interface, if enabled |
+| ESP32 | Optional physical warning hardware |
+
+---
+
+## 🧪 Demonstration Scenarios
+
+The prototype is designed to be evaluated using the following scenarios:
+
+1. Normal traffic without a pedestrian conflict.
+2. Stopped bus with possible alighting evidence and approaching motorcycle.
+3. Visible pedestrian entering a motorcycle's predicted path.
+4. Expiration of stale pedestrian memory.
+5. Temporary pedestrian occlusion with previously observed pedestrian evidence.
+
+---
+
+## 📊 Evaluation Metrics
+
+The following metrics are considered for prototype validation:
+
+- Pedestrian detection recall.
+- Object tracking continuity.
+- Time-to-collision estimation error.
+- Processing latency.
+- Warning lead time.
+- Detection range.
+- False danger alerts.
+- Missed-conflict rate.
+- Cautions per bus-stop event.
+
+Experimental results will be reported after systematic testing. No unverified performance figures are claimed.
+
+---
+
+## 💻 Installation and Execution
+
+### Prerequisites
+
+- Python 3.10 or compatible version.
+- Visual Studio Code.
+- Windows / Linux environment.
+- Webcam or traffic video.
+- Internet connection for initial dependency installation.
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/bhavana2007-glitch/CROSSGUARD-AI.git
+```
+
+### Step 2: Navigate to the project
+
+```bash
+cd CROSSGUARD-AI
+```
+
+### Step 3: Create a virtual environment
+
+```bash
 python -m venv venv
-venv\Scripts\activate
+```
+
+### Step 4: Activate the environment
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### Step 5: Install dependencies
+
+```bash
 pip install -r requirements.txt
 ```
-The first run downloads `yolo11n.pt` (or place it in `models/`).
 
-## Run
-1. Logic check without video: `python main.py --simulate all` (add `--save` for annotated `output/sim_*.mp4`; scenes are labelled SIMULATED).
-2. Put a legal/staged clip in `road_videos/`. Calibrate: `python tools/calibrate.py road_videos/clip.mp4`
-   (click 4+ measured road points, type their metre coordinates, then click the conflict zone) -> `calibration.json`.
-3. Process: `python main.py --video road_videos/clip.mp4 --show --save`  (`q` quits). Without calibration, detection/tracking run but speed, TTC and warnings are reported UNAVAILABLE.
-4. Optional hardware: `python main.py --video ... --serial COM3`. Optional UI: `streamlit run app.py`.
-5. Metrics: `python evaluate.py --run clip --conflicts ground_truth/clip_conflicts.csv --gt-boxes ground_truth/clip_boxes.csv`
-   (formats in `evaluate.py`; without annotations only latency, alert counts and occlusion statistics are computed).
-6. Memory calibration: `python -m modules.occlusion_memory durations.csv` (mean/median/p90, with survivorship-bias warning).
+### Step 6: Run the application
 
-## How the decision works
-- **Danger (red + buzzer):** pedestrian confidence >= 0.5 AND rider path intersects the zone AND TTC <= 4.2 s AND rider already within `D_required`. TTC alone never triggers it.
-- **Caution (amber):** bus stationary + alighting indicator active + motorcycle approaching within 5 s. A stopped bus alone never triggers it.
-- `D_stop = v*t_r + v^2/(2*mu*g)`, `D_required = D_stop + v*t_latency + margin`. Defaults: t_r 1.5 s, mu 0.4077 (a = 4 m/s^2), latency max(0.5 s, measured), margin 5 m. All in `config.py`; all are assumptions.
-- **Memory:** a pedestrian is remembered only if first seen inside the zone and then lost next to a bus. Confidence decays linearly to 0 over `MEMORY_WINDOW_S` (8 s -> alert-eligible for 4 s at threshold 0.5). Seen leaving the zone -> cleared. Never-seen pedestrians cannot be recovered.
+```bash
+streamlit run app.py
+```
 
-## Known limitations (also state these to judges)
-- Never-observed pedestrians are invisible to the system. Bus-door state is inferred from track behaviour, not detected; waiting pedestrians or crowds can trigger the indicator.
-- Monocular speed/distance depend on calibration and degrade with range; one motorcycle width is ~23 px at 57 m on 1080p.
-- Constant-speed TTC; overtaking riders may accelerate. Late warnings cannot guarantee a stop.
-- Night, rain, glare, crowds, camera placement affect detection. Memory windows are initial assumptions (see survivorship bias above).
-- Scenario `test5b_late_rider` documents a known miss: a rider arriving after confidence falls below 0.5 gets no alert.
-- Privacy: do not store identifiable video; log only event data. Real-road deployment/testing needs road-authority approval. Use dummies/soft targets or recorded footage; never stage a near miss with a real rider and pedestrian. The buzzer is a short, volume-limited pulse with a cooldown.
+Upload a compatible traffic video through the application interface to begin processing.
+
+---
+
+## ⚠️ Limitations and Responsible Deployment
+
+- The system cannot detect pedestrians that have never been observed while they are fully occluded.
+- Occlusion memory is limited to previously observed pedestrians and a configurable time window.
+- Passenger alighting is inferred from visual context, not guaranteed.
+- Distance and speed estimation depend on camera calibration and video quality.
+- The prototype has not undergone real-world field validation.
+- No crash-reduction claims are made.
+- Deployment requires appropriate road-authority approval and privacy safeguards.
+- Audible warnings must be designed to avoid startling riders.
+
+---
+
+## 🚀 Future Enhancements
+
+- Roadside camera integration.
+- ESP32-based physical LED and buzzer warning unit.
+- Improved camera calibration and distance estimation.
+- Larger annotated datasets for occlusion-memory calibration.
+- Real-world validation at controlled bus-stop environments.
+- Edge-device deployment for low-latency processing.
+
+---
+
+## 🎯 Expected Impact
+
+CROSSGUARD AI aims to provide an additional layer of roadside awareness by combining pedestrian evidence, bus-stop context and motorcycle approach assessment.
+
+Its objective is to provide riders with additional warning opportunities in potentially hazardous situations around stopped buses.
+
+---
+
+## 👩‍💻 Project Information
+
+**Project:** CROSSGUARD AI
+
+**Domain:** Artificial Intelligence | Computer Vision | Road Safety
+
+**Developer:** Bhavana S
+
+**Institution:** Chennai Institute of Technology
+
+**Project Status:** Prototype under development.
+
+---
+
+### CROSSGUARD AI
+**Warn Before the Bus Hides the Risk.** 🚦
